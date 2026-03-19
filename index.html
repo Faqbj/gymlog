@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GymLog"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>GymLog</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon.svg"/>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --muted: #888;
+    --accent: #e8ff5a;
+    --accent-dark: #b8cc3a;
+    --red: #ff4d4d;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; overscroll-behavior: none; }
+  #app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+  .top-bar { padding: 56px 20px 16px; flex-shrink: 0; }
+  .top-bar h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .top-bar .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .scroll-area { flex: 1; overflow-y: auto; padding: 0 16px; -webkit-overflow-scrolling: touch; padding-bottom: 16px; }
+  .tab-bar { flex-shrink: 0; display: flex; background: var(--surface); border-top: 0.5px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0); }
+  .tab-btn { flex: 1; padding: 10px 0 12px; background: none; border: none; cursor: pointer; font-size: 10px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; letter-spacing: 0.02em; text-transform: uppercase; font-weight: 500; }
+  .tab-btn .icon { font-size: 20px; }
+  .tab-btn.active { color: var(--accent); }
+
+  /* Exercise card */
+  .ex-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .ex-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 12px 14px 10px; }
+  .ex-name { font-size: 16px; font-weight: 600; }
+  .ex-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .ex-vol { font-size: 11px; color: var(--accent); margin-top: 2px; font-weight: 600; letter-spacing: 0.03em; }
+  .del-ex { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 0 0 8px; line-height: 1; }
+
+  /* Sets */
+  .sets-divider { height: 0.5px; background: var(--border); }
+  .set-row { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 0.5px solid var(--border); }
+  .set-row:last-child { border-bottom: none; }
+  .set-num { font-size: 12px; color: var(--muted); min-width: 20px; font-weight: 500; }
+  .field { display: flex; align-items: center; gap: 5px; flex: 1; }
+  .adj { width: 34px; height: 34px; border: 0.5px solid var(--border2); background: var(--surface2); border-radius: 8px; color: var(--text); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; flex-shrink: 0; font-weight: 300; line-height: 1; }
+  .adj:active { background: var(--border2); transform: scale(0.92); }
+  .val { min-width: 44px; text-align: center; font-size: 17px; font-weight: 600; color: var(--text); }
+  .unit { font-size: 11px; color: var(--muted); margin-left: 1px; }
+  .del-set { background: none; border: none; color: #555; font-size: 15px; cursor: pointer; padding: 0 0 0 4px; }
+
+  /* Add set */
+  .add-set-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px; background: none; border: none; border-top: 0.5px solid var(--border); color: var(--muted); font-size: 13px; cursor: pointer; }
+  .add-set-btn:active { background: var(--border); }
+
+  /* Search */
+  .search-wrap { margin-bottom: 10px; position: relative; }
+  .search-input { width: 100%; padding: 13px 16px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 16px; outline: none; }
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus { border-color: var(--border2); }
+  .suggestions { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius); overflow: hidden; margin-top: 4px; }
+  .sugg-item { padding: 13px 16px; cursor: pointer; font-size: 15px; border-bottom: 0.5px solid var(--border); }
+  .sugg-item:last-child { border-bottom: none; }
+  .sugg-item:active { background: var(--surface2); }
+
+  /* Finish */
+  .finish-btn { width: 100%; padding: 16px; background: var(--accent); color: #0a0a0a; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 14px; letter-spacing: -0.2px; }
+  .finish-btn:active { background: var(--accent-dark); }
+  .finish-btn.saved { background: #2a2a2a; color: var(--accent); }
+
+  /* Empty */
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .empty strong { display: block; font-size: 18px; color: var(--text); margin-bottom: 8px; }
+
+  /* History */
+  .hist-day { margin-bottom: 24px; }
+  .hist-date { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+  .hist-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .hist-ex { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; border-bottom: 0.5px solid var(--border); }
+  .hist-ex:last-child { border-bottom: none; }
+  .hist-ex-name { font-size: 14px; font-weight: 500; }
+  .hist-sets { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; max-width: 55%; line-height: 1.5; }
+
+  /* Sections */
+  .section { display: none; height: 100%; flex-direction: column; }
+  .section.active { display: flex; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TODAY -->
+  <div id="sec-today" class="section active">
+    <div class="top-bar">
+      <h1>GymLog 🏋️</h1>
+      <div class="sub" id="today-date"></div>
+    </div>
+    <div class="scroll-area">
+      <div id="exercises-container"></div>
+      <div class="search-wrap">
+        <input class="search-input" id="ex-search" placeholder="+ Agregar ejercicio..." autocomplete="off" autocorrect="off" spellcheck="false"/>
+        <div class="suggestions" id="suggestions" style="display:none;"></div>
+      </div>
+      <button class="finish-btn" id="finish-btn" style="display:none;">Guardar rutina ✓</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="sec-history" class="section">
+    <div class="top-bar">
+      <h1>Historial</h1>
+    </div>
+    <div class="scroll-area" id="history-container"></div>
+  </div>
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('today')" id="tab-today">
+      <span class="icon">🏋️</span>Hoy
+    </button>
+    <button class="tab-btn" onclick="switchTab('history')" id="tab-history">
+      <span class="icon">📋</span>Historial
+    </button>
+  </nav>
+</div>
+
+<script>
+const EXERCISES = ["Press banca","Press inclinado","Press declinado","Aperturas","Fondos","Sentadilla","Prensa","Extensión cuádriceps","Curl femoral","Peso muerto","Hip thrust","Dominadas","Remo con barra","Remo en polea","Pulldown","Curl bíceps","Curl martillo","Extensión tríceps","Press militar","Elevaciones laterales","Elevaciones frontales","Face pull","Plancha","Abdominales","Caminata con peso","Zancadas","Máquina glúteo","Press arnold","Remo unilateral","Encogimientos","Sentadilla búlgara","Jalón al pecho","Pec deck","Curl de concentración","Patada de tríceps"];
+
+const today = new Date().toISOString().slice(0,10);
+let workout = { exercises: [] };
+
+function loadData() {
+  try { workout = JSON.parse(localStorage.getItem('gym_today_' + today)) || { exercises: [] }; } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem('gym_today_' + today, JSON.stringify(workout));
+}
+function getAllWorkouts() {
+  const all = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('gym_today_')) {
+      try { all[k.replace('gym_today_','')] = JSON.parse(localStorage.getItem(k)); } catch(e) {}
+    }
+  }
+  return all;
+}
+function getPrev(name) {
+  const all = getAllWorkouts();
+  const dates = Object.keys(all).filter(d => d !== today).sort().reverse();
+  for (const d of dates) {
+    const ex = (all[d].exercises||[]).find(e => e.name === name);
+    if (ex && ex.sets && ex.sets.length > 0) {
+      const last = ex.sets[ex.sets.length-1];
+      return `Última: ${last.weight}kg × ${last.reps}`;
+    }
+  }
+  return '';
+}
+function totalVol(sets) {
+  const v = sets.reduce((s,r) => s + (r.weight||0)*(r.reps||0), 0);
+  return v > 0 ? `${v} kg volumen` : '';
+}
+function fmtDate(d) {
+  const [y,m,day] = d.split('-');
+  const months = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function renderWorkout() {
+  const c = document.getElementById('exercises-container');
+  const fb = document.getElementById('finish-btn');
+  fb.style.display = workout.exercises.length > 0 ? 'block' : 'none';
+  c.innerHTML = '';
+  workout.exercises.forEach((ex, ei) => {
+    const prev = getPrev(ex.name);
+    const vol = totalVol(ex.sets);
+    const card = document.createElement('div');
+    card.className = 'ex-card';
+    const setsHTML = ex.sets.map((s, si) => `
+      <div class="set-row">
+        <span class="set-num">${si+1}</span>
+        <div class="field">
+          <div class="adj" ontouchstart="" onclick="adj(${ei},${si},'weight',-2.5)">−</div>
+          <span class="val">${s.weight % 1 === 0 ? s.weight : s.weight.toFixed(1)}</span>
+          <div class="adj" ontouchstart="" onclick="adj(${ei},${si},'weight',2.5)">+</div>
+          <span class="unit">kg</span>
+        </div>
+        <div class="field">
+          <div class="adj" ontouchstart="" onclick="adj(${ei},${si},'reps',-1)">−</div>
+          <span class="val">${s.reps}</span>
+          <div class="adj" ontouchstart="" onclick="adj(${ei},${si},'reps',1)">+</div>
+          <span class="unit">rep</span>
+        </div>
+        <button class="del-set" onclick="delSet(${ei},${si})">✕</button>
+      </div>`).join('');
+    card.innerHTML = `
+      <div class="ex-header">
+        <div>
+          <div class="ex-name">${ex.name}</div>
+          ${prev ? `<div class="ex-meta">${prev}</div>` : ''}
+          ${vol ? `<div class="ex-vol">${vol}</div>` : ''}
+        </div>
+        <button class="del-ex" onclick="delEx(${ei})">✕</button>
+      </div>
+      <div class="sets-divider"></div>
+      ${setsHTML}
+      <button class="add-set-btn" onclick="addSet(${ei})">＋ Agregar serie</button>`;
+    c.appendChild(card);
+  });
+}
+
+function adj(ei, si, field, delta) {
+  let v = workout.exercises[ei].sets[si][field] + delta;
+  if (field === 'weight') v = Math.max(0, Math.round(v * 4) / 4);
+  else v = Math.max(1, Math.round(v));
+  workout.exercises[ei].sets[si][field] = v;
+  saveData(); renderWorkout();
+}
+function addSet(ei) {
+  const sets = workout.exercises[ei].sets;
+  const last = sets.length > 0 ? sets[sets.length-1] : {weight:20,reps:10};
+  sets.push({weight:last.weight, reps:last.reps});
+  saveData(); renderWorkout();
+}
+function delSet(ei, si) {
+  workout.exercises[ei].sets.splice(si,1);
+  saveData(); renderWorkout();
+}
+function delEx(ei) {
+  workout.exercises.splice(ei,1);
+  saveData(); renderWorkout();
+}
+function addExercise(name) {
+  if (!workout.exercises.find(e => e.name === name)) {
+    workout.exercises.push({name, sets:[{weight:20,reps:10}]});
+    saveData(); renderWorkout();
+  }
+  document.getElementById('ex-search').value = '';
+  document.getElementById('suggestions').style.display = 'none';
+}
+
+const searchInput = document.getElementById('ex-search');
+searchInput.addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  const sug = document.getElementById('suggestions');
+  if (!q) { sug.style.display='none'; return; }
+  const matches = EXERCISES.filter(e => e.toLowerCase().includes(q)).slice(0,6);
+  const hasExact = EXERCISES.map(e=>e.toLowerCase()).includes(q);
+  if (!hasExact && q.length > 1) matches.push(this.value.trim());
+  if (!matches.length) { sug.style.display='none'; return; }
+  sug.innerHTML = matches.map(e=>`<div class="sugg-item" onclick="addExercise(${JSON.stringify(e)})">${e}</div>`).join('');
+  sug.style.display = 'block';
+});
+searchInput.addEventListener('keydown', function(e) {
+  if (e.key==='Enter' && this.value.trim()) addExercise(this.value.trim());
+});
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.search-wrap')) document.getElementById('suggestions').style.display='none';
+});
+
+document.getElementById('finish-btn').addEventListener('click', function() {
+  this.textContent = '✓ Guardado';
+  this.classList.add('saved');
+  setTimeout(()=>{ this.textContent='Guardar rutina ✓'; this.classList.remove('saved'); }, 2000);
+});
+
+function renderHistory() {
+  const all = getAllWorkouts();
+  const dates = Object.keys(all).sort().reverse();
+  const c = document.getElementById('history-container');
+  if (!dates.length) {
+    c.innerHTML = '<div class="empty"><strong>Sin historial aún</strong>Terminá tu primera rutina y aparecerá acá.</div>';
+    return;
+  }
+  c.innerHTML = dates.map(d => {
+    const w = all[d];
+    const rows = (w.exercises||[]).map(ex => {
+      const setsText = (ex.sets||[]).map(s=>`${s.weight}×${s.reps}`).join('<br>');
+      return `<div class="hist-ex"><span class="hist-ex-name">${ex.name}</span><span class="hist-sets">${setsText}</span></div>`;
+    }).join('');
+    return `<div class="hist-day"><div class="hist-date">${fmtDate(d)}</div><div class="hist-card">${rows}</div></div>`;
+  }).join('');
+}
+
+function switchTab(tab) {
+  document.getElementById('sec-today').classList.toggle('active', tab==='today');
+  document.getElementById('sec-history').classList.toggle('active', tab==='history');
+  document.getElementById('tab-today').classList.toggle('active', tab==='today');
+  document.getElementById('tab-history').classList.toggle('active', tab==='history');
+  if (tab==='history') renderHistory();
+}
+
+// Init
+loadData();
+document.getElementById('today-date').textContent = fmtDate(today);
+renderWorkout();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
